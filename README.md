@@ -123,3 +123,9 @@ This section supplements the maintainer-authored README above. The original text
 - Detecting repeated SSH login failures
 - Identifying a port-scan pattern in network logs
 - Flagging SQL-injection-like events
+
+---
+
+## Repository navigation
+
+[Alphabetical file index](FILE_INDEX.md)
