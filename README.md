@@ -1,5 +1,27 @@
 # AttackWatch
 
+<!-- BOOK-NAV-START -->
+## Contents
+
+| Chapter | Type |
+|---|---|
+| 01 · [Quick start](#quick-start) | Chapter |
+| 02 · [CLI options](#cli-options) | Chapter |
+| 03 · [What it detects](#what-it-detects) | Chapter |
+| 04 · [Architecture](#architecture) | Chapter |
+| 05 · [Log format (flexible)](#log-format-flexible) | Chapter |
+| 06 · [Threat score](#threat-score) | Chapter |
+| 07 · [License](#license) | Chapter |
+| 08 · [AI-maintained project notes (secondary — 2026-11-13)](#ai-maintained-project-notes-secondary-2026-11-13) | Chapter |
+| 09 · [Engineering Audit & Handover — 2026-11-17](#engineering-audit-handover-2026-11-17) | Chapter |
+| 10 · [Confirmed findings](#confirmed-findings) | Section |
+| 11 · [Next actions](#next-actions) | Section |
+| 12 · [Examples Used](#examples-used) | Chapter |
+<!-- BOOK-NAV-END -->
+
+---
+
+
 **Network log threat detection.**  
 Parse logs → apply detection rules → score source IPs → print a clear report (with optional GeoIP + webhook).
 
@@ -124,8 +146,3 @@ This section supplements the maintainer-authored README above. The original text
 - Identifying a port-scan pattern in network logs
 - Flagging SQL-injection-like events
 
----
-
-## Repository navigation
-
-[Alphabetical file index](FILE_INDEX.md)
