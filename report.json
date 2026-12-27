@@ -1,8 +1,15 @@
 {
+  "summary": {
+    "input_records": 22,
+    "parsed_records": 22,
+    "alerts": 5,
+    "scored_sources": 5
+  },
   "alerts": [
     {
-      "rule": "SSH Brute Force",
-      "ip": "203.0.113.42",
+      "rule_id": "R001",
+      "rule_name": "SSH Brute Force",
+      "source_ip": "203.0.113.42",
       "severity": "HIGH",
       "detail": "132 events on port 22",
       "count": 132,
@@ -11,8 +18,20 @@
       ]
     },
     {
-      "rule": "Port Scan Detection",
-      "ip": "192.0.2.88",
+      "rule_id": "R002",
+      "rule_name": "SQL Injection Pattern",
+      "source_ip": "198.51.100.15",
+      "severity": "CRITICAL",
+      "detail": "Pattern match (sql_injection): sql_injection_attempt",
+      "count": 3,
+      "ports": [
+        80
+      ]
+    },
+    {
+      "rule_id": "R003",
+      "rule_name": "Port Scan Detection",
+      "source_ip": "192.0.2.88",
       "severity": "MEDIUM",
       "detail": "17 distinct ports contacted",
       "count": 17,
@@ -37,8 +56,9 @@
       ]
     },
     {
-      "rule": "DNS Tunneling",
-      "ip": "10.0.0.88",
+      "rule_id": "R004",
+      "rule_name": "DNS Tunneling",
+      "source_ip": "10.0.0.88",
       "severity": "HIGH",
       "detail": "62 events on port 53",
       "count": 62,
@@ -47,40 +67,11 @@
       ]
     },
     {
-      "rule": "RDP Brute Force",
-      "ip": "203.0.113.99",
+      "rule_id": "R005",
+      "rule_name": "RDP Brute Force",
+      "source_ip": "203.0.113.99",
       "severity": "MEDIUM",
       "detail": "28 events on port 3389",
-      "count": 28,
-      "ports": [
-        3389
-      ]
-    },
-    {
-      "rule": "Ssh Login Failure",
-      "ip": "203.0.113.42",
-      "severity": "HIGH",
-      "detail": "count=87 port=22",
-      "count": 87,
-      "ports": [
-        22
-      ]
-    },
-    {
-      "rule": "Dns Tunneling",
-      "ip": "10.0.0.88",
-      "severity": "HIGH",
-      "detail": "count=62 port=53",
-      "count": 62,
-      "ports": [
-        53
-      ]
-    },
-    {
-      "rule": "Rdp Login Failure",
-      "ip": "203.0.113.99",
-      "severity": "MEDIUM",
-      "detail": "count=28 port=3389",
       "count": 28,
       "ports": [
         3389
@@ -89,25 +80,31 @@
   ],
   "scores": [
     {
-      "ip": "203.0.113.42",
+      "source_ip": "198.51.100.15",
       "score": 95,
       "severity": "CRITICAL",
-      "alerts": 2
+      "alerts": 1
     },
     {
-      "ip": "10.0.0.88",
-      "score": 92,
+      "source_ip": "203.0.113.42",
+      "score": 88,
       "severity": "CRITICAL",
-      "alerts": 2
+      "alerts": 1
     },
     {
-      "ip": "203.0.113.99",
-      "score": 60,
-      "severity": "HIGH",
-      "alerts": 2
+      "source_ip": "10.0.0.88",
+      "score": 81,
+      "severity": "CRITICAL",
+      "alerts": 1
     },
     {
-      "ip": "192.0.2.88",
+      "source_ip": "203.0.113.99",
+      "score": 52,
+      "severity": "MEDIUM",
+      "alerts": 1
+    },
+    {
+      "source_ip": "192.0.2.88",
       "score": 51,
       "severity": "MEDIUM",
       "alerts": 1

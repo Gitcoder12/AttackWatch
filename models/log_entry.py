@@ -1,5 +1,8 @@
+"""Normalized network log entry data model."""
+
+from __future__ import annotations
+
 from dataclasses import dataclass
-from typing import Optional
 
 
 @dataclass
@@ -12,4 +15,6 @@ class LogEntry:
     port: int
     protocol: str
     count: int = 1
-    severity: Optional[str] = None
+    severity: str | None = None
+    payload: str = ""
+

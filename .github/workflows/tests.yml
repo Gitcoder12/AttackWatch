@@ -17,7 +17,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Compile source and tests
-        run: python -m compileall -q main.py parser detection models scoring tests
+      - name: Compile all source and test modules
+        run: python -m compileall -q main.py alerter.py geoip.py dashboard detection models parser scoring src tests
+      - name: Validate JSON fixtures and rules
+        run: python -c "import json, pathlib; [json.loads(pathlib.Path(p).read_text(encoding='utf-8')) for p in ('rules.json', 'sample_logs.json', 'report.json')]"
       - name: Run unit and integration tests
         run: python -m unittest discover -s tests -v
+      - name: Smoke test CLI pipeline
+        run: python main.py sample_logs.json rules.json --json-out /tmp/attackwatch_ci_report.json
+

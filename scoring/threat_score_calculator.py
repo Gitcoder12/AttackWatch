@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Iterable
-
+from typing import Any
 
 SEVERITY_BASE = {"CRITICAL": 90, "HIGH": 70, "MEDIUM": 45, "LOW": 20}
 
 
-def get_severity(score: int | float) -> str:
+def get_severity(score: float) -> str:
     """Map a 0–100 score to the project's severity bands."""
     if score >= 80:
         return "CRITICAL"
@@ -28,6 +28,22 @@ class ThreatScore:
     alerts: int
 
 
+def _safe_count(item: Any) -> int:
+    raw = item.get("count") if isinstance(item, dict) else getattr(item, "count", None)
+    if raw is None:
+        return 1
+    if isinstance(raw, bool):
+        return 0
+    try:
+        return max(0, int(raw))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _field(item: Any, name: str) -> Any:
+    return item.get(name) if isinstance(item, dict) else getattr(item, name, None)
+
+
 def calculate_threat_scores(alerts: Iterable[Any]) -> list[ThreatScore]:
     """Return descending per-IP scores.
 
@@ -37,7 +53,7 @@ def calculate_threat_scores(alerts: Iterable[Any]) -> list[ThreatScore]:
     """
     grouped: dict[str, list[Any]] = {}
     for alert in alerts:
-        source_ip = str(getattr(alert, "source_ip", "") or "")
+        source_ip = str(_field(alert, "source_ip") or "")
         if not source_ip:
             continue
         grouped.setdefault(source_ip, []).append(alert)
@@ -45,12 +61,11 @@ def calculate_threat_scores(alerts: Iterable[Any]) -> list[ThreatScore]:
     results: list[ThreatScore] = []
     for source_ip, items in grouped.items():
         declared = [
-            str(getattr(item, "severity", "") or "").upper()
+            str(_field(item, "severity") or "").upper()
             for item in items
-            if getattr(item, "severity", None)
+            if _field(item, "severity")
         ]
-        counts = [max(0, int(getattr(item, "count", 1) or 1)) for item in items]
-        total_count = sum(counts)
+        total_count = sum(_safe_count(item) for item in items)
 
         if not declared:
             score = min(100, total_count * 20)
@@ -70,3 +85,4 @@ def calculate_threat_scores(alerts: Iterable[Any]) -> list[ThreatScore]:
         )
 
     return sorted(results, key=lambda item: (-item.score, item.source_ip))
+

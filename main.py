@@ -11,20 +11,23 @@ from pathlib import Path
 from typing import Any
 
 from alerter import send_webhook
-from detection.engine import detect
+from dashboard.cli_dashboard import print_report
+from detection.engine import Alert, detect
 from geoip import lookup as geoip_lookup
-from parser.log_parser import parse_logs
-from scoring.threat_score_calculator import calculate_threat_scores
+from parser.log_parser import parse_logs_with_stats
+from scoring.threat_score_calculator import ThreatScore, calculate_threat_scores
 
 ROOT = Path(__file__).resolve().parent
 LOGGER = logging.getLogger("AttackWatch")
 
 
 def load_json(path: str | Path) -> Any:
-    """Load JSON from an absolute path or a path relative to the repository root."""
+    """Load JSON from an absolute path, CWD-relative path, or repo-root-relative path."""
     candidate = Path(path)
-    if not candidate.is_absolute():
-        candidate = ROOT / candidate
+    if not candidate.is_absolute() and not candidate.exists():
+        fallback = ROOT / candidate
+        if fallback.exists():
+            candidate = fallback
     with candidate.open("r", encoding="utf-8") as handle:
         return json.load(handle)
 
@@ -32,16 +35,18 @@ def load_json(path: str | Path) -> Any:
 def run_pipeline(
     logs_path: str | Path = "sample_logs.json",
     rules_path: str | Path = "rules.json",
-    output_path: str | Path = "report.json",
+    output_path: str | Path | None = "report.json",
     *,
     enable_geoip: bool = False,
     webhook_url: str | None = None,
+    print_summary: bool = False,
 ) -> dict[str, Any]:
-    """Parse logs, apply rules, score threats, and write a JSON report."""
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
-    )
+    """Parse logs, apply rules, score threats, optionally print report, and write JSON."""
+    if not logging.getLogger().handlers:
+        logging.basicConfig(
+            level=logging.INFO,
+            format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        )
 
     raw_document = load_json(logs_path)
     if isinstance(raw_document, dict):
@@ -49,25 +54,33 @@ def run_pipeline(
     elif isinstance(raw_document, list):
         raw_logs = raw_document
     else:
-        raise ValueError("Log input must be a JSON object containing 'logs' or a JSON array.")
+        raise TypeError("Log input must be a JSON object containing 'logs' or a JSON array.")
+    if not isinstance(raw_logs, list):
+        raise TypeError("Log input 'logs' field must be a JSON array.")
 
     rules_document = load_json(rules_path)
     rules = rules_document.get("rules", []) if isinstance(rules_document, dict) else rules_document
     if not isinstance(rules, list):
-        raise ValueError("Rules input must be a JSON array or an object with a 'rules' array.")
+        raise TypeError("Rules input must be a JSON array or an object with a 'rules' array.")
 
-    entries = parse_logs(raw_logs)
-    alerts = detect(entries, rules)
-    scores = calculate_threat_scores(alerts)
+    entries, skipped = parse_logs_with_stats(raw_logs)
+    if skipped:
+        LOGGER.warning("Skipped %d malformed log record(s).", skipped)
 
-    score_rows = []
+    alerts: list[Alert] = detect(entries, rules)
+    scores: list[ThreatScore] = calculate_threat_scores(alerts)
+
+    locations: dict[str, dict[str, str] | None] = {}
+    score_rows: list[dict[str, Any]] = []
     for score in scores:
         row = asdict(score)
         if enable_geoip:
-            row["location"] = geoip_lookup(score.source_ip)
+            location = geoip_lookup(score.source_ip)
+            locations[score.source_ip] = location
+            row["location"] = location
         score_rows.append(row)
 
-    report = {
+    report: dict[str, Any] = {
         "summary": {
             "input_records": len(raw_logs),
             "parsed_records": len(entries),
@@ -81,11 +94,14 @@ def run_pipeline(
     if webhook_url:
         report["webhook_sent"] = send_webhook(webhook_url, alerts)
 
-    destination = Path(output_path)
-    if not destination.is_absolute():
-        destination = ROOT / destination
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    if print_summary:
+        print_report(alerts, scores, geo=enable_geoip, locations=locations)
+
+    if output_path is not None:
+        destination = Path(output_path)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+        LOGGER.info("Report written to %s", destination)
 
     LOGGER.info(
         "Pipeline complete: %d records parsed, %d alerts, %d scored sources.",
@@ -93,7 +109,6 @@ def run_pipeline(
         len(alerts),
         len(scores),
     )
-    LOGGER.info("Report written to %s", destination)
     return report
 
 
@@ -109,13 +124,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--webhook",
-        default=os.getenv("ATTACKWATCH_WEBHOOK"),
-        help="Optional Discord-compatible webhook URL (or ATTACKWATCH_WEBHOOK env var).",
+        default=os.getenv("ATTACKWATCH_WEBHOOK") or os.getenv("ALERT_WEBHOOK_URL"),
+        help="Optional Discord/Slack webhook URL (or ATTACKWATCH_WEBHOOK env var).",
     )
     parser.add_argument(
         "--json-out",
         default="report.json",
         help="Path for the JSON report (default: report.json).",
+    )
+    parser.add_argument(
+        "-q",
+        "--quiet",
+        action="store_true",
+        help="Suppress the terminal threat report table.",
     )
     return parser
 
@@ -130,8 +151,9 @@ def main(argv: list[str] | None = None) -> int:
             args.json_out,
             enable_geoip=args.geo,
             webhook_url=args.webhook,
+            print_summary=not args.quiet,
         )
-    except (OSError, json.JSONDecodeError, ValueError) as exc:
+    except (OSError, json.JSONDecodeError, ValueError, TypeError) as exc:
         LOGGER.error("Could not complete analysis: %s", exc)
         return 2
     return 0
@@ -139,3 +161,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
